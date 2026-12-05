@@ -78,7 +78,13 @@ function pickWinner(list) {
 
 function validateGate(text) {
   const problems = [];
-  if (text.length < 1 || text.length > 140) problems.push(`length ${text.length} outside 1-140`);
+  // Count characters (code points), not UTF-16 code units, so the 1-140
+  // limit is measured the way the bounty states it.
+  const chars = [...text].length;
+  if (chars < 1 || chars > 140) problems.push(`length ${chars} outside 1-140`);
+  // readFileSync("utf8") silently swaps invalid bytes for U+FFFD, so a
+  // non-UTF-8 file would otherwise pass the gate unnoticed.
+  if (text.includes("\uFFFD")) problems.push("not valid UTF-8 (replacement character present)");
   if (text.trim().length === 0) problems.push("blank");
   if (text.includes("\n") || text.includes("\r")) problems.push("not exactly one line");
   return problems;
